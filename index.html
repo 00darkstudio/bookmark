@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vijay's Bookmarks</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface2: #1a1a28;
+    --border: #2a2a40;
+    --accent: #7c3aed;
+    --accent2: #06b6d4;
+    --accent3: #f59e0b;
+    --text: #e2e8f0;
+    --text-muted: #64748b;
+    --glow: rgba(124,58,237,0.15);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* NOISE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.4;
+  }
+
+  /* HEADER */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(10,10,15,0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+  .logo {
+    font-family: 'Space Mono', monospace;
+    font-size: 1.1rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    white-space: nowrap;
+    letter-spacing: -0.5px;
+  }
+  .search-wrap {
+    flex: 1;
+    min-width: 200px;
+    max-width: 480px;
+    position: relative;
+  }
+  #search {
+    width: 100%;
+    padding: 10px 16px 10px 40px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  #search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--glow); }
+  #search::placeholder { color: var(--text-muted); }
+  .search-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-muted);
+    font-size: 1rem;
+  }
+  .count-badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  /* CATEGORY TABS */
+  .tabs-wrap {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    position: sticky;
+    top: 65px;
+    z-index: 99;
+  }
+  .tabs-wrap::-webkit-scrollbar { display: none; }
+  .tab {
+    padding: 12px 18px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    user-select: none;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent2); border-bottom-color: var(--accent2); }
+
+  /* MAIN CONTENT */
+  main {
+    padding: 32px;
+    max-width: 1400px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* SECTION */
+  .section { display: none; }
+  .section.active { display: block; animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  .section-title {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-title .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent2);
+    display: inline-block;
+  }
+
+  /* SUBSECTION */
+  .subsection { margin-bottom: 36px; }
+  .subsection-label {
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    color: var(--accent3);
+    margin-bottom: 12px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  /* GRID */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 12px;
+  }
+  .grid-dense { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+
+  /* BOOKMARK CARD */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    text-decoration: none;
+    color: var(--text);
+    transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s, background 0.15s;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    opacity: 0;
+    transition: opacity 0.15s;
+    border-radius: 10px;
+  }
+  .card:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent);
+    box-shadow: 0 4px 24px rgba(124,58,237,0.2);
+    background: var(--surface2);
+  }
+  .card:hover::before { opacity: 0.04; }
+  .card:active { transform: translateY(0); }
+  .card-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    background: var(--surface2);
+    overflow: hidden;
+    position: relative;
+    z-index: 1;
+  }
+  .card-icon img { width: 100%; height: 100%; object-fit: contain; }
+  .card-name {
+    font-size: 0.85rem;
+    font-weight: 600;
+    line-height: 1.2;
+    position: relative;
+    z-index: 1;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  .card-domain {
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    font-family: 'Space Mono', monospace;
+    margin-top: 2px;
+    position: relative;
+    z-index: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 120px;
+  }
+  .card-text { min-width: 0; flex: 1; }
+
+  /* SEARCH RESULTS */
+  #search-section { display: none; }
+  #search-section.active { display: block; }
+  #search-count { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 16px; font-family: 'Space Mono', monospace; }
+
+  /* EMPTY STATE */
+  .empty {
+    text-align: center;
+    padding: 64px 24px;
+    color: var(--text-muted);
+  }
+  .empty-icon { font-size: 3rem; margin-bottom: 12px; opacity: 0.4; }
+  .empty-text { font-size: 0.9rem; }
+
+  /* ADD WEBSITE BUTTON */
+  .add-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none;
+    border-radius: 8px;
+    color: #fff;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: opacity 0.2s, transform 0.15s;
+    letter-spacing: 0.3px;
+  }
+  .add-btn:hover { opacity: 0.88; transform: translateY(-1px); }
+  .add-btn:active { transform: translateY(0); }
+
+  /* MODAL OVERLAY */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(6px);
+    z-index: 999;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+
+  /* MODAL BOX */
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 28px 24px;
+    width: 100%;
+    max-width: 440px;
+    margin: 16px;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.5);
+    animation: modalIn 0.2s ease;
+  }
+  @keyframes modalIn { from { opacity:0; transform:translateY(12px) scale(0.97); } to { opacity:1; transform:none; } }
+  .modal-title {
+    font-size: 1rem;
+    font-weight: 800;
+    margin-bottom: 20px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .modal label {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+    margin-top: 14px;
+    font-family: 'Space Mono', monospace;
+  }
+  .modal label:first-of-type { margin-top: 0; }
+  .modal input[type="text"], .modal select {
+    width: 100%;
+    padding: 10px 14px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 0.88rem;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .modal input[type="text"]:focus, .modal select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--glow);
+  }
+  .modal select { cursor: pointer; }
+  .modal select option { background: var(--surface2); }
+
+  /* IMAGE UPLOAD AREA */
+  .img-upload-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 2px;
+  }
+  .img-preview {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background: var(--surface2);
+    border: 1px dashed var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+    overflow: hidden;
+    flex-shrink: 0;
+    transition: border-color 0.2s;
+  }
+  .img-preview img { width: 100%; height: 100%; object-fit: contain; }
+  .img-upload-btn {
+    flex: 1;
+    padding: 9px 14px;
+    background: var(--surface2);
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    color: var(--text-muted);
+    font-family: 'Syne', sans-serif;
+    font-size: 0.82rem;
+    cursor: pointer;
+    text-align: center;
+    transition: border-color 0.2s, color 0.2s, background 0.2s;
+  }
+  .img-upload-btn:hover { border-color: var(--accent); color: var(--text); background: var(--bg); }
+  #icon-file-input { display: none; }
+
+  /* MODAL ACTIONS */
+  .modal-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 22px;
+  }
+  .btn-cancel {
+    flex: 1;
+    padding: 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text-muted);
+    font-family: 'Syne', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .btn-cancel:hover { background: var(--border); color: var(--text); }
+  .btn-save {
+    flex: 2;
+    padding: 10px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none;
+    border-radius: 8px;
+    color: #fff;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .btn-save:hover { opacity: 0.88; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+  /* RESPONSIVE */
+  @media (max-width: 600px) {
+    header { padding: 12px 16px; gap: 12px; }
+    main { padding: 16px; }
+    .tabs-wrap { padding: 0 16px; top: 57px; }
+    .grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">⚡ Bookmarks</div>
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="search" placeholder="Search bookmarks..." autocomplete="off" spellcheck="false">
+  </div>
+  <div class="count-badge" id="total-count"></div>
+  <button class="add-btn" onclick="openAddModal()">＋ Add Website</button>
+</header>
+
+<!-- ADD WEBSITE MODAL -->
+<div class="modal-overlay" id="add-modal">
+  <div class="modal">
+    <div class="modal-title">＋ Add New Website</div>
+
+    <label>Website Name</label>
+    <input type="text" id="add-name" placeholder="e.g. GitHub">
+
+    <label>URL</label>
+    <input type="text" id="add-url" placeholder="https://github.com/">
+
+    <label>Icon — Upload Image (PNG, JPG, SVG…)</label>
+    <div class="img-upload-row">
+      <div class="img-preview" id="icon-preview">🔗</div>
+      <label class="img-upload-btn" for="icon-file-input">📁 Choose Image</label>
+      <input type="file" id="icon-file-input" accept="image/*">
+    </div>
+
+    <label>Category</label>
+    <select id="add-category"></select>
+
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeAddModal()">Cancel</button>
+      <button class="btn-save" onclick="saveNewBookmark()">Save Bookmark</button>
+    </div>
+  </div>
+</div>
+
+<div class="tabs-wrap" id="tabs"></div>
+
+<main>
+  <!-- SEARCH RESULTS -->
+  <div id="search-section">
+    <div class="section-title"><span class="dot"></span> Search Results</div>
+    <div id="search-count"></div>
+    <div class="grid" id="search-results"></div>
+  </div>
+
+  <!-- SECTIONS CONTAINER -->
+  <div id="sections-container"></div>
+</main>
+
+<script>
+// ─── DATA ────────────────────────────────────────────────────────────────────
+const data = {
+  "Google": {
+    icon: "🔵",
+    color: "#4285f4",
+    items: [
+      { name: "Google", url: "https://www.google.com/", icon: "https://www.google.com/favicon.ico" },
+      { name: "YouTube", url: "https://www.youtube.com/", icon: "https://www.youtube.com/favicon.ico" },
+      { name: "YouTube Music", url: "https://music.youtube.com/playlist?list=PLvYfBEBy-OnKyRtoaMDdkx7hEaGDbqxjD", icon: "https://music.youtube.com/favicon.ico" },
+      { name: "YouTube on TV", url: "https://www.youtube.com/tv#/", icon: "https://www.youtube.com/favicon.ico" },
+      { name: "Google Messages", url: "https://messages.google.com/web/conversations", icon: "https://messages.google.com/favicon.ico" },
+      { name: "Gmail", url: "https://mail.google.com/mail/u/0/?tab=rm&ogbl#inbox", icon: "https://mail.google.com/favicon.ico" },
+      { name: "Google Translate", url: "https://translate.google.co.in/?hl=en&tab=TT&sl=en&tl=ta&op=translate", icon: "https://translate.google.com/favicon.ico" },
+      { name: "Google Docs", url: "https://docs.google.com/document/u/0/", icon: "https://docs.google.com/favicon.ico" },
+      { name: "Google Photos", url: "https://photos.google.com/?pli=1", icon: "https://photos.google.com/favicon.ico" },
+      { name: "Google Drive", url: "https://drive.google.com/drive/quota", icon: "https://drive.google.com/favicon.ico" },
+    ]
+  },
+  "Apps": {
+    icon: "📱",
+    color: "#06b6d4",
+    subs: {
+      "Social": [
+        { name: "WhatsApp", url: "https://web.whatsapp.com/", icon: "https://web.whatsapp.com/favicon.ico" },
+        { name: "Instagram", url: "https://www.instagram.com/", icon: "https://www.instagram.com/favicon.ico" },
+        { name: "Telegram", url: "https://web.telegram.org/k/", icon: "https://web.telegram.org/favicon.ico" },
+        { name: "Discord", url: "https://discord.com/channels/@me", icon: "https://discord.com/favicon.ico" },
+        { name: "LinkedIn", url: "https://www.linkedin.com/in/vijaya-balaji-271324383/", icon: "https://www.linkedin.com/favicon.ico" },
+        { name: "Spotify", url: "https://open.spotify.com/collection/tracks", icon: "https://open.spotify.com/favicon.ico" },
+        { name: "Vi (Vodafone Idea)", url: "https://www.myvi.in/selfcare/prepaid-dashboard", icon: "🌐" },
+      ],
+      "Microsoft": [
+        { name: "Outlook", url: "https://outlook.live.com/mail/0/", icon: "https://outlook.live.com/favicon.ico" },
+        { name: "OneDrive", url: "https://onedrive.live.com/", icon: "https://onedrive.live.com/favicon.ico" },
+        { name: "Word", url: "https://word.cloud.microsoft/", icon: "https://word.cloud.microsoft/favicon.ico" },
+        { name: "PowerPoint", url: "https://powerpoint.cloud.microsoft/", icon: "https://powerpoint.cloud.microsoft/favicon.ico" },
+        { name: "Clipchamp", url: "https://app.clipchamp.com/", icon: "https://app.clipchamp.com/favicon.ico" },
+      ],
+      "Downloads": [
+        { name: "FileCR", url: "https://filecr.com/pc-games/ark-survival-evolved-free-download/", icon: "https://filecr.com/favicon.ico" },
+        { name: "Get Into PC", url: "https://getintopc.com/", icon: "https://getintopc.com/favicon.ico" },
+      ]
+    }
+  },
+  "Games": {
+    icon: "🎮",
+    color: "#7c3aed",
+    subs: {
+      "Cloud Gaming": [
+        { name: "GeForce Now", url: "https://play.geforcenow.com/mall/#/loginwall", icon: "https://play.geforcenow.com/favicon.ico" },
+        { name: "Xbox Cloud", url: "https://www.xbox.com/en-US/play", icon: "https://www.xbox.com/favicon.ico" },
+        { name: "ChikiGame", url: "https://www.chikiigame.com/m/chikiiwebprod/index.html#/GameLibrary", icon: "🎮" },
+        { name: "GameNow", url: "https://www.ugamenow.com/", icon: "🎮" },
+        { name: "Townscaper", url: "https://oskarstalberg.com/Townscaper/", icon: "🏘️" },
+        { name: "3D Tuning", url: "https://www.3dtuning.com/en-US/", icon: "🚗" },
+        { name: "AirConsole", url: "https://www.airconsole.com/", icon: "🕹️" },
+        { name: "Flight Simulator", url: "https://www.geo-fs.com/", icon: "✈️" },
+        { name: "Eaglercraft", url: "https://eaglercraft.com/", icon: "⛏️" },
+        { name: "Vice City: Web", url: "https://vc.quenq.com/", icon: "🌴" },
+        { name: "Play Legendary", url: "https://nite.games/", icon: "🌙" },
+        { name: "Rec0deD:88", url: "https://rec0ded88.com/", icon: "🎯" },
+        { name: "DOS Zone", url: "https://dos.zone/", icon: "💾" },
+        { name: "GAM.ONL", url: "https://gam.onl/", icon: "🕹️" },
+      ],
+      "Download Games": [
+        { name: "Ocean of Games", url: "https://oceanofgames.com/", icon: "🌊" },
+        { name: "FitGirl Repacks", url: "https://fitgirl-repacks.site/", icon: "🎁" },
+        { name: "SteamUnlocked", url: "https://steamunlocked.net/", icon: "🔓" },
+        { name: "AnkerGames", url: "https://ankergames.net/", icon: "⚓" },
+        { name: "GTA Vice City Online", url: "https://quenq.com/apps/vice-city/", icon: "🌴" },
+      ],
+      "Game Stores": [
+        { name: "Steam", url: "https://store.steampowered.com/", icon: "https://store.steampowered.com/favicon.ico" },
+        { name: "Epic Games", url: "https://store.epicgames.com/en-US/", icon: "https://store.epicgames.com/favicon.ico" },
+        { name: "itch.io", url: "https://itch.io/my-collections", icon: "https://itch.io/favicon.ico" },
+        { name: "STOVE Store", url: "https://store.onstove.com/en", icon: "https://store.onstove.com/favicon.ico" },
+        { name: "Xbox Store", url: "https://www.xbox.com/en-US/play", icon: "https://www.xbox.com/favicon.ico" },
+        { name: "PlayStation Store", url: "https://store.playstation.com/en-us/pages/browse/2", icon: "https://store.playstation.com/favicon.ico" },
+        { name: "GOG.com", url: "https://www.gog.com/", icon: "https://www.gog.com/favicon.ico" },
+        { name: "SteamDB", url: "https://steamdb.info/upcoming/free/", icon: "https://steamdb.info/favicon.ico" },
+        { name: "Game Freebies", url: "https://gg.deals/news/freebies/", icon: "🎁" },
+        { name: "GamerPower", url: "https://www.gamerpower.com/", icon: "⚡" },
+        { name: "Gamesplanet", url: "https://us.gamesplanet.com/", icon: "🪐" },
+        { name: "Lenovo Gaming", url: "https://gaming.lenovo.com/game-key-drops", icon: "🎮" },
+        { name: "Bethesda.net", url: "https://accounts.bethesda.net/en/transaction-history/product-codes", icon: "⚔️" },
+      ]
+    }
+  },
+  "OTT & Media": {
+    icon: "📺",
+    color: "#ec4899",
+    items: [
+      { name: "JioHotstar", url: "https://www.hotstar.com/in/home", icon: "https://www.hotstar.com/favicon.ico" },
+      { name: "Netflix", url: "https://www.netflix.com/", icon: "https://www.netflix.com/favicon.ico" },
+      { name: "Prime Video", url: "https://www.primevideo.com/", icon: "https://www.primevideo.com/favicon.ico" },
+      { name: "Sony LIV", url: "https://www.sonyliv.com/", icon: "https://www.sonyliv.com/favicon.ico" },
+      { name: "Zee5", url: "https://www.zee5.com/", icon: "https://www.zee5.com/favicon.ico" },
+      { name: "MX Player", url: "https://www.mxplayer.in/", icon: "https://www.mxplayer.in/favicon.ico" },
+    ]
+  },
+  "Tools": {
+    icon: "🛠️",
+    color: "#f59e0b",
+    subs: {
+      "Internet": [
+        { name: "Speedtest", url: "https://www.speedtest.net/", icon: "https://www.speedtest.net/favicon.ico" },
+        { name: "IP Location", url: "https://iplocation.io/", icon: "https://iplocation.io/favicon.ico" },
+      ],
+      "Audio": [
+        { name: "Comedy BGM Ringtones", url: "https://www.bgmringtones.com/vadivelu-comedy-bgm-ringtones-hq-tone/", icon: "🎵" },
+        { name: "ElevenLabs Voice Isolator", url: "https://elevenlabs.io/voice-isolator", icon: "🎤" },
+        { name: "Vocal Remover", url: "https://vocalremover.org/", icon: "🎙️" },
+        { name: "MP4 to MP3 (FreeConvert)", url: "https://www.freeconvert.com/mp4-to-mp3/download", icon: "🔄" },
+        { name: "MP4 to MP3 (CloudConvert)", url: "https://cloudconvert.com/mp4-to-mp3", icon: "☁️" },
+      ],
+      "Image Editing": [
+        { name: "Image Upscaling", url: "https://www.iloveimg.com/upscale-image", icon: "https://www.iloveimg.com/favicon.ico" },
+        { name: "LBM Relighting", url: "https://huggingface.co/spaces/lllyasviel/lumina_brush_uniform_lit", icon: "💡" },
+        { name: "BGBYE Background Removal", url: "https://bgbye.io/", icon: "✂️" },
+        { name: "PNG Download", url: "https://pngdownload.io/", icon: "🖼️" },
+      ],
+      "Misc": [
+        { name: "topYappers", url: "https://www.topyappers.com/", icon: "🔊" },
+        { name: "Flow Chart (LucidChart)", url: "https://lucid.app/lucidchart/7515381c-679f-43cb-a05b-fa27b64e5ab4/edit", icon: "📊" },
+        { name: "SteamGridDB", url: "https://www.steamgriddb.com/", icon: "🎨" },
+        { name: "Free Internet Calls", url: "https://www.poptox.com/", icon: "📞" },
+        { name: "CLO 3D Fashion", url: "https://www.clo3d.com/en/", icon: "👕" },
+      ]
+    }
+  },
+  "3D & Design": {
+    icon: "🎨",
+    color: "#10b981",
+    items: [
+      { name: "CGTrader - 3D Models", url: "https://www.cgtrader.com/search?free=1&keywords=old", icon: "https://www.cgtrader.com/favicon.ico" },
+      { name: "Meshy AI", url: "https://www.meshy.ai/", icon: "https://www.meshy.ai/favicon.ico" },
+      { name: "ML CAD Model", url: "https://zoo.dev/text-to-cad", icon: "⚙️" },
+      { name: "Intangible AI", url: "https://www.intangible.ai/", icon: "🔮" },
+    ]
+  },
+  "RDP & Dev": {
+    icon: "💻",
+    color: "#64748b",
+    items: [
+      { name: "GitHub Codespaces", url: "https://github.com/codespaces", icon: "https://github.com/favicon.ico" },
+      { name: "RDP Linux 15gb", url: "https://symmetrical-space-disco-4qjq5r56x6937rg9.github.dev/", icon: "🐧" },
+      { name: "RDP Linux 105gb", url: "https://fantastic-capybara-pj6x77rjpqgp3664p.github.dev/", icon: "🐧" },
+      { name: "RDP Windows 10", url: "https://bookish-space-potato-g4pgxxq47p6x2945v.github.dev/", icon: "🪟" },
+      { name: "Tailscale Keys", url: "https://login.tailscale.com/admin/settings/keys", icon: "🔑" },
+      { name: "GitHub Secrets", url: "https://github.com/vijay19balaji25/2/settings/secrets/actions", icon: "🔐" },
+      { name: "RDP Server 6h", url: "https://github.com/vijay19balaji25/2/actions/runs/19040987994/attempts/13", icon: "⏱️" },
+      { name: "Aurora OS.js", url: "https://mental-os.github.io/Aurora-OS.js/", icon: "🌌" },
+    ]
+  },
+  "Shopping": {
+    icon: "🛒",
+    color: "#f97316",
+    items: [
+      { name: "Swiggy", url: "https://www.swiggy.com/", icon: "https://www.swiggy.com/favicon.ico" },
+      { name: "Zomato (Coimbatore)", url: "https://www.zomato.com/coimbatore", icon: "https://www.zomato.com/favicon.ico" },
+    ]
+  },
+  "Download": {
+    icon: "⬇️",
+    color: "#8b5cf6",
+    items: [
+      { name: "Y2Mate - YouTube to MP3", url: "https://y2mate.nu/en-AkTk/", icon: "🎵" },
+      { name: "X2Mate - Video Downloader", url: "https://x2mate.is/en22/", icon: "📥" },
+      { name: "Video Downloader", url: "https://youtube4kdownloader.com/download/video/", icon: "📹" },
+      { name: "μTorrent Web", url: "https://utweb.rainberrytv.com/gui/index.html?v=1.4.0.6042&localauth=localapi93007b5a689fc36f:#/library", icon: "🌊" },
+      { name: "Deep Web Nest", url: "https://deepwebnest.com/", icon: "🕸️" },
+    ]
+  }
+};
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+function getDomain(url) {
+  try { return new URL(url).hostname.replace('www.', ''); }
+  catch { return ''; }
+}
+
+function makeCard(item) {
+  const a = document.createElement('a');
+  a.className = 'card';
+  a.href = item.url;
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  a.dataset.name = item.name.toLowerCase();
+  a.dataset.url = (item.url || '').toLowerCase();
+
+  const isEmoji = !item.icon || !item.icon.startsWith('http');
+  const iconEl = `<div class="card-icon">${
+    isEmoji
+      ? (item.icon || '🔗')
+      : `<img src="${item.icon}" onerror="this.parentNode.textContent='🔗'" alt="" loading="lazy">`
+  }</div>`;
+  const domain = getDomain(item.url);
+
+  a.innerHTML = `
+    ${iconEl}
+    <div class="card-text">
+      <div class="card-name">${item.name}</div>
+      <div class="card-domain">${domain}</div>
+    </div>
+  `;
+  return a;
+}
+
+// ─── BUILD UI ────────────────────────────────────────────────────────────────
+const tabs = document.getElementById('tabs');
+const container = document.getElementById('sections-container');
+const allCards = [];
+let totalCount = 0;
+
+const catKeys = Object.keys(data);
+
+catKeys.forEach((cat, i) => {
+  // Tab
+  const tab = document.createElement('div');
+  tab.className = 'tab' + (i === 0 ? ' active' : '');
+  tab.textContent = data[cat].icon + ' ' + cat;
+  tab.dataset.cat = cat;
+  tabs.appendChild(tab);
+
+  // Section
+  const sec = document.createElement('div');
+  sec.className = 'section' + (i === 0 ? ' active' : '');
+  sec.id = 'cat-' + cat;
+
+  const title = document.createElement('div');
+  title.className = 'section-title';
+  title.innerHTML = `<span class="dot"></span>${data[cat].icon} ${cat}`;
+  sec.appendChild(title);
+
+  const catData = data[cat];
+
+  if (catData.items) {
+    const grid = document.createElement('div');
+    grid.className = 'grid';
+    catData.items.forEach(item => {
+      const card = makeCard(item);
+      grid.appendChild(card);
+      allCards.push(card);
+      totalCount++;
+    });
+    sec.appendChild(grid);
+  }
+
+  if (catData.subs) {
+    Object.keys(catData.subs).forEach(subKey => {
+      const sub = document.createElement('div');
+      sub.className = 'subsection';
+
+      const label = document.createElement('div');
+      label.className = 'subsection-label';
+      label.textContent = subKey;
+      sub.appendChild(label);
+
+      const grid = document.createElement('div');
+      grid.className = 'grid';
+      catData.subs[subKey].forEach(item => {
+        const card = makeCard(item);
+        grid.appendChild(card);
+        allCards.push(card);
+        totalCount++;
+      });
+      sub.appendChild(grid);
+      sec.appendChild(sub);
+    });
+  }
+
+  container.appendChild(sec);
+});
+
+document.getElementById('total-count').textContent = totalCount + ' bookmarks';
+
+// ─── TABS ────────────────────────────────────────────────────────────────────
+tabs.addEventListener('click', e => {
+  const t = e.target.closest('.tab');
+  if (!t) return;
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.section').forEach(x => x.classList.remove('active'));
+  t.classList.add('active');
+  document.getElementById('cat-' + t.dataset.cat)?.classList.add('active');
+  document.getElementById('search').value = '';
+  document.getElementById('search-section').classList.remove('active');
+  document.getElementById('sections-container').style.display = '';
+});
+
+// ─── SEARCH ──────────────────────────────────────────────────────────────────
+const searchInput = document.getElementById('search');
+const searchSection = document.getElementById('search-section');
+const searchResults = document.getElementById('search-results');
+const searchCount = document.getElementById('search-count');
+
+searchInput.addEventListener('input', () => {
+  const q = searchInput.value.trim().toLowerCase();
+  if (!q) {
+    searchSection.classList.remove('active');
+    document.getElementById('sections-container').style.display = '';
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(x => x.classList.remove('active'));
+    document.querySelector('.tab')?.classList.add('active');
+    document.querySelector('.section')?.classList.add('active');
+    return;
+  }
+
+  searchSection.classList.add('active');
+  document.getElementById('sections-container').style.display = 'none';
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+
+  const matched = allCards.filter(c =>
+    c.dataset.name.includes(q) || c.dataset.url.includes(q)
+  );
+
+  searchResults.innerHTML = '';
+  searchCount.textContent = matched.length + ' result' + (matched.length !== 1 ? 's' : '') + ' for "' + searchInput.value + '"';
+
+  if (matched.length === 0) {
+    searchResults.innerHTML = `<div class="empty"><div class="empty-icon">🔍</div><div class="empty-text">No bookmarks found</div></div>`;
+  } else {
+    matched.forEach(c => {
+      const clone = c.cloneNode(true);
+      searchResults.appendChild(clone);
+    });
+  }
+});
+
+// ─── ADD WEBSITE MODAL ───────────────────────────────────────────────────────
+let uploadedIconDataUrl = null;
+
+function openAddModal() {
+  // Populate category dropdown
+  const sel = document.getElementById('add-category');
+  sel.innerHTML = '';
+  catKeys.forEach(cat => {
+    const opt = document.createElement('option');
+    opt.value = cat;
+    opt.textContent = data[cat].icon + ' ' + cat;
+    sel.appendChild(opt);
+  });
+  // Reset fields
+  document.getElementById('add-name').value = '';
+  document.getElementById('add-url').value = '';
+  document.getElementById('icon-preview').innerHTML = '🔗';
+  uploadedIconDataUrl = null;
+  document.getElementById('icon-file-input').value = '';
+  document.getElementById('add-modal').classList.add('open');
+}
+
+function closeAddModal() {
+  document.getElementById('add-modal').classList.remove('open');
+}
+
+// Close modal if overlay background clicked
+document.getElementById('add-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeAddModal();
+});
+
+// Image upload preview
+document.getElementById('icon-file-input').addEventListener('change', function() {
+  const file = this.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    uploadedIconDataUrl = e.target.result;
+    const preview = document.getElementById('icon-preview');
+    preview.innerHTML = `<img src="${uploadedIconDataUrl}" alt="icon">`;
+  };
+  reader.readAsDataURL(file);
+});
+
+function saveNewBookmark() {
+  const name = document.getElementById('add-name').value.trim();
+  let url = document.getElementById('add-url').value.trim();
+  const cat = document.getElementById('add-category').value;
+
+  if (!name) { alert('Please enter a website name.'); return; }
+  if (!url) { alert('Please enter a URL.'); return; }
+  if (!url.startsWith('http')) url = 'https://' + url;
+
+  // Determine icon
+  let icon;
+  if (uploadedIconDataUrl) {
+    icon = uploadedIconDataUrl;
+  } else {
+    try { icon = 'https://' + new URL(url).hostname + '/favicon.ico'; }
+    catch { icon = '🔗'; }
+  }
+
+  const item = { name, url, icon };
+
+  // Add to data and rebuild that category's section
+  const catData = data[cat];
+  if (catData.items) {
+    catData.items.push(item);
+  } else if (catData.subs) {
+    // Add to first subsection
+    const firstSub = Object.keys(catData.subs)[0];
+    catData.subs[firstSub].push(item);
+  }
+
+  // Rebuild the section
+  const sec = document.getElementById('cat-' + cat);
+  const titleEl = sec.querySelector('.section-title');
+  // Remove all grids / subsections after title
+  while (sec.children.length > 1) sec.removeChild(sec.lastChild);
+
+  if (catData.items) {
+    const grid = document.createElement('div');
+    grid.className = 'grid';
+    catData.items.forEach(it => {
+      const card = makeCard(it);
+      grid.appendChild(card);
+      allCards.push(card);
+    });
+    sec.appendChild(grid);
+  }
+
+  if (catData.subs) {
+    Object.keys(catData.subs).forEach(subKey => {
+      const sub = document.createElement('div');
+      sub.className = 'subsection';
+      const label = document.createElement('div');
+      label.className = 'subsection-label';
+      label.textContent = subKey;
+      sub.appendChild(label);
+      const grid = document.createElement('div');
+      grid.className = 'grid';
+      catData.subs[subKey].forEach(it => {
+        const card = makeCard(it);
+        grid.appendChild(card);
+      });
+      sub.appendChild(grid);
+      sec.appendChild(sub);
+    });
+  }
+
+  totalCount++;
+  document.getElementById('total-count').textContent = totalCount + ' bookmarks';
+
+  // Switch to that tab
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelector(`.tab[data-cat="${cat}"]`).classList.add('active');
+  sec.classList.add('active');
+  document.getElementById('sections-container').style.display = '';
+  document.getElementById('search-section').classList.remove('active');
+  document.getElementById('search').value = '';
+
+  closeAddModal();
+}
+</script>
+</body>
+</html>
